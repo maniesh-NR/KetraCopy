@@ -27,17 +27,30 @@ hard limits:
 - **Track B — static interface inventory.** The vendor's public installers
   are unpacked, and only **functional interface facts** are recorded:
   payload file inventory (names/sizes/versions), PE format metadata, and
-  the names of operating-system APIs the binaries import.
+  the names of operating-system APIs the binaries import. **Amendment A1
+  (2026-11-27, owner-directed, adversarially gated as Gate 4)**: for the
+  3.17 binaries obtained through the vendor's own public MSI channel,
+  REA (morluto/rea) driving the Ghidra decompiler is additionally used
+  **in the project's private development sandbox** to distill internal
+  functional facts — buffer sizes, queue depth, algorithm choices,
+  verification timing structure, resume/journal layout, throttle
+  structure, memory profile — recorded under the provenance tag **[R]**
+  with the analysis run (tool + engine + target + date) cited. The packed
+  3.17 GUI binary is **not** unpacked or de-obfuscated, the installers'
+  content-stream protection is **not** circumvented, and raw decompiler
+  output never enters this repository; only the distilled functional
+  facts above do.
 - **What never changes**: no decompiled code, disassembly listings, vendor
   strings, resources, icons, screenshots, or binaries are copied into this
   repository or its products; vendor material stays outside the repo;
   every recorded finding carries a provenance tag — [A] (trace-derived,
-  citing the observing instrumentation) or [B] (inventory-derived) — and
-  facts that cannot be attributed to a tagged observation are excluded;
-  all KetraCopy implementation continues to be written from scratch
-  against the recorded functional notes. If analysis deeper than the
-  disclosed methodology is ever performed by the owner privately, its
-  output does not inform this implementation.
+  citing the observing instrumentation), [B] (inventory-derived), or
+  [R] (decompiler-distilled under Amendment A1, with the analysis run
+  cited) — and facts that cannot be attributed to a tagged observation
+  are excluded; all KetraCopy implementation continues to be written from
+  scratch against the recorded functional notes. Analysis deeper than
+  the disclosed [A]/[B]/[R] methodology — if ever performed — does not
+  inform this implementation.
 - Every study document opens with a scope header stating what it is and
   is not (`docs/research/`).
 
