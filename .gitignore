@@ -27,6 +27,25 @@
 *.msi
 *.sys
 
+# Gate 4 vendor-material guard extension (ADR-0004 / RT-1, 2026-11-27):
+# REA + decompiler-engine work for S10 Amendment A1 must NEVER enter the
+# repo tree — REA/Ghidra installs, transcripts, project files and decompile
+# exports (.gpr/.rep/.java) are all research artifacts. Pinned outside-repo
+# workdir: /home/z/my-project/research/rea-work/ (recorded in plan-05).
+# Layer 1 of 2; the backup.sh pre-flight (layer 2) independently aborts on
+# staged paths under these rules.
+/node_modules/
+/.ghidra/
+/.rea/
+/rea-work/
+node_modules/
+.ghidra/
+.rea/
+rea-work/
+*.gpr
+*.rep
+*.java
+
 # Editors / OS
 *.swp
 .DS_Store

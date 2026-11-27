@@ -50,9 +50,26 @@ shopt -s nocasematch
 while IFS= read -r f; do
   [ -f "$f" ] || continue
   case "$f" in
-    *.exe|*.dll|*.msi|*.sys|*.pml|*.etl|*.cab|*.scr|*.com)
+    *.exe|*.dll|*.msi|*.sys|*.pml|*.etl|*.cab|*.scr|*.com|*.gpr|*.rep|*.java)
       GUARD_BAD="${GUARD_BAD}
   - $f (denylisted extension)"
+      continue ;;
+  esac
+  # Gate 4 extension (ADR-0004 / RT-1, 2026-11-27): REA + decompiler-engine
+  # artifacts must never enter the repo — REA installs (node_modules),
+  # Ghidra projects (.gpr/.rep), decompile exports (.java) and REA
+  # transcripts (.rea/, rea-work/) are research material. Pinned
+  # outside-repo workdir: /home/z/my-project/research/rea-work/.
+  # (bash case globs match across '/', so 'foo.rep/*' catches staged files
+  # inside a Ghidra project directory at any depth.)
+  case "$f" in
+    *.gpr|*.java)
+      GUARD_BAD="${GUARD_BAD}
+  - $f (denylisted RE/decompiler artifact extension)"
+      continue ;;
+    node_modules/*|*/node_modules/*|.ghidra/*|*/.ghidra/*|.rea/*|*/.rea/*|rea-work/*|*/rea-work/*|*.rep/*|*/.rep/*)
+      GUARD_BAD="${GUARD_BAD}
+  - $f (denylisted REA/Ghidra work path)"
       continue ;;
   esac
   magic="$(od -An -tx1 -N2 -- "$f" 2>/dev/null | tr -d ' \n')"

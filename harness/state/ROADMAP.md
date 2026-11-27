@@ -16,7 +16,7 @@
 | S7 | Address Gate-1 findings; rebuild release artifacts + hash baseline | done 2026-11-13 — all findings fixed with evidence; **new latent bug found + fixed** (`--conflict overwrite`/GUI overwrite-all EEXIST); version **1.2.1**; Windows+macOS binaries moved to native CI builds (single-producer rule) | done |
 | S8 | **Gate 2** — release-readiness consensus | **PASSED 2026-11-13** (combined panel; all conditions applied pre-tag — see the round-2 record) | done |
 | S9 | **Release v1.2.1** — tag, GitHub release page with packages for all targets (sandbox Linux/src assets + `release.yml` native Windows/macOS builds), release notes + known limitations + all-asset SHA-256 table, topics | **done 2026-11-13** — release LIVE: 9 assets verified (5 sandbox + 4 CI, all hashed), both CI runs green on the release commit; https://github.com/maniesh-NR/KetraCopy/releases/tag/v1.2.1 | — |
-| S10 | **TeraCopy reference study** — owner-directed (2026-11-13) study of the reference product's installers (3.17 + 4.0.5) for local-transfer / verification techniques that can inform a future optimization pass (performance, transfer stability, resource use) | **in progress — plan 1 of ≤2 done 2026-11-13** (Gate 3 PASSED → CLEANROOM disclosure was S10's first commit; Track B: packaging mapped for both versions, full PE inventory for 3.17 via the vendor MSI channel, 4.0.5 PE facts pending owner-rig export per the charter's degradation path; research docs + reproducible tooling committed to `docs/research/` + `scripts/research/`; vendor hashes denylisted in the backup guard; Track-A owner kit delivered in the study doc §4) | plan 2 = findings gate: per-candidate verdicts C1–C8 + tree contamination check; that gate schedules or buries S11 |
+| S10 | **TeraCopy reference study** — owner-directed (2026-11-13) study of the reference product's installers (3.17 + 4.0.5) for local-transfer / verification techniques that can inform a future optimization pass (performance, transfer stability, resource use) | **in progress — plan 1 of ≤2 done 2026-11-13** (Gate 3 PASSED → CLEANROOM disclosure was S10's first commit; Track B: packaging mapped for both versions, full PE inventory for 3.17 via the vendor MSI channel, 4.0.5 PE facts pending owner-rig export per the charter's degradation path; research docs + reproducible tooling committed to `docs/research/` + `scripts/research/`; vendor hashes denylisted in the backup guard; Track-A owner kit delivered in the study doc §4) — **amended 2026-11-27** (owner directive: REA tooling; Gate 4 record `../reviews/2026-11-27-gate-4-rea-amendment.md`; plan-04 = amendment plan; plan-05 = REA study + findings gate = execution plan 2 of 2) | plan 2 = findings gate: per-candidate verdicts C1–C8 + tree contamination check; that gate schedules or buries S11 |
 
 ## Scheduled: S10 — TeraCopy reference study (charter)
 
@@ -115,6 +115,163 @@ reject (→ with reason) — and verifies by tree inspection that no vendor
 binaries, assets, raw traces or decompiler output exist in any S10
 commit. **Time-box**: S10 completes within ≤ 2 execution plans.
 
+### Amendment A1 (2026-11-27) — REA decompilation tooling
+
+**Owner directive (2026-11-27, verbatim)**: "Add to roadmap: use reverse
+engineer everything (https://github.com/morluto/rea) to decompile and
+reverse engineer the install files for teracopy 3.17
+(https://codesector.com/files/teracopy.exe) and teracopy 4.0.5
+(https://codesector.com/files/teracopy4.0.5.exe), to study if there are
+any methods for local file transfer and verification that can be
+incorporated in to this project to improve performance, stability, and
+resource use." Session directive (same message, verbatim): "This session:
+Implement everything that does not require my input in a single session.
+Backup after each stage is complete. Parallelize the workflow across as
+many agents as possible."
+
+- **REA** (morluto/rea — "Reverse engineer anything with agents"; npm
+  package `rea-agents`) becomes the mandated RE tooling for the static
+  track. REA is an agent-facing MCP/CLI orchestrator that drives native
+  decompilers (Ghidra / IDA / Hopper / Kuna) behind a uniform interface.
+- **Venue**: the sandbox — the owner-directed private dev environment
+  (same venue as all S10 static work; vendor binaries stay OUTSIDE the
+  repo under `/home/z/my-project/research/`). Gate 3 RT-2 is unchanged:
+  no vendor material in any `.github/workflows` change, CI log or
+  artifact — CI remains barred from any vendor analysis. **Scope note
+  (Gate 4, RT-6)**: decompilation EXCEEDS the Track B scope Gate 3
+  disclosed and is authorized only by this amendment (A1) + Gate 4 —
+  no future reading may claim Gate 3 pre-approved decompilation.
+  Static-analysis venue (sandbox) remains distinct from Track A's
+  dynamic-analysis venue (owner's Windows rig).
+- **Provenance tag [R]**: facts distilled from REA-assisted decompilation
+  carry **[R]** (a sub-class of inventory-derived facts; replaces [B]
+  where the decompiler is the source), with the analysis run recorded
+  (REA version + engine + target binary + date). The [A]/[B]/[R]
+  exclusivity rule of guardrail 6 is otherwise unchanged: facts not
+  attributable to a tagged source stay out of the repo AND out of any
+  KetraCopy implementation.
+- **Repo record bounds (restated for the decompiler path — an honest
+  extension, not "unchanged")**: A1 EXTENDS the admissible source set —
+  decompiler-distilled internal functional facts become admissible
+  under [R] with analysis-run provenance, beyond Gate-3's Track-B
+  API-boundary scope (and superseding RT-3's private-analysis bar for
+  this channel only). Raw output stays barred. The repo still holds
+  functional interface facts only — I/O call structure, buffer sizes,
+  queue depth, algorithm choices, verification timing structure,
+  resume/journal layout, throttle structure, memory profile. No
+  decompiled code, pseudocode listings, decompiler output, vendor
+  strings or resources in the repo; raw REA/decompiler output stays
+  outside the repo (mechanically enforced: outside-repo location +
+  backup pre-flight denylist).
+- **Targets (as acquired)**: 3.17 in-hand binaries obtained via the
+  vendor's MSI channel — primary: `TeraCopy.dll` (the engine); plus
+  `Context.dll`, `TeraCopyService.exe`, `Blake3.dll`, `xxHashAVX2.dll`,
+  `xxHashSSE2.dll`; `TeraCopy.exe` is packed (anti-tamper) — low
+  expected yield, recorded as such if attempted. 4.0.5: only the
+  bootstrapper is in hand — its payload content streams remain
+  protected and are **not** circumvented (study doc §2); the owner-rig
+  export path (study doc §4.1) remains the only route to 4.0.5 payload
+  binaries. REA may analyze the 4.0.5 bootstrapper itself (installer-
+  stub functional facts only).
+- **Engine feasibility (honest, unproven)**: REA native decompilation
+  requires an engine (Ghidra/IDA/Hopper/Kuna). Sandbox has node/npm
+  (v24/v11) and — present, though not recorded in the Gate-3 inventory —
+  OpenJDK 21; Ghidra headless rootless install is therefore plausible but
+  **unproven**. S10 plan 2's first technical step is a recorded REA setup
+  probe; if REA (or its engine) cannot run in the sandbox, the plan
+  degrades explicitly and records the degradation (objdump-level facts
+  only, per the Gate-3 pattern). Degradation is a Minor note (WORKFLOW
+  §2), not a gate blocker — but an unrecorded one is a Major finding.
+- **CLEANROOM.md second amendment**: discloses REA-assisted decompilation
+  on owner-directed hardware post-1.2.1 (extends the §"Post-1.2.1
+  reference study" disclosure). It must be the **first commit of S10
+  plan 2**, before any REA execution — same commit-order discipline as
+  Gate 3 RT-1. Verified by commit order at the findings gate.
+- **Time-box preserved**: S10 still completes within 2 execution plans —
+  plan-03 (done) + plan-05 (REA study + findings gate). This amendment
+  (plan-04) is an amendment plan (plan-02 pattern: no study execution),
+  not an execution plan. **Blow-out rule (Gate 4, ST-1)**: if REA work
+  cannot complete within plan-05, partial results are recorded, the
+  findings gate STILL runs on the available [A]/[B]/[R] facts, and a
+  third execution plan is FORBIDDEN absent a fresh owner-directed
+  amendment at a fresh gate. The time-box counts execution plans, not
+  wall-clock — the findings gate may run in a later session without
+  breach.
+
+### Gate 4 conditions (binding — full record:
+`../reviews/2026-11-27-gate-4-rea-amendment.md`)
+
+Gate 4 PASSED 2026-11-27 (zero BLOCK: RT PROCEED-WITH-CONDITIONS/high,
+AU PROCEED/high, ST PROCEED-WITH-CONDITIONS/high). Amendment-scope
+conditions applied at gate time; plan-05 entry conditions are binding
+before its first REA/npm/Ghidra action:
+
+1. **[G4-1, from RT — applied]** Mechanical guard extended and tested
+   both ways: `.gitignore` + `backup.sh` pre-flight now abort on
+   `node_modules/`, `.ghidra/`, `.rea/`, `rea-work/`, `*.gpr`,
+   `*.rep`, `*.java` (and any path under a `*.rep/` Ghidra project
+   dir). REA + engine + transcripts + decompile exports are pinned to
+   the outside-repo workdir `/home/z/my-project/research/rea-work/`,
+   recorded in plan-05; REA is invoked only with cwd there.
+2. **[G4-2, from RT — applies at findings gate]** [R] entry schema:
+   allowed = numeric constants with units, OS API names, algorithm-class
+   names, timing/size measurements; barred = control-flow sequences,
+   field-by-field data-structure layouts, identifier names, magic
+   constants beyond stated sizes. The findings gate issues a verdict per
+   [R] entry; the Auditor spot-checks ≥2 [R] entries against the
+   outside-repo raw decompiler output. Schema-failing facts are excluded
+   from the repo AND from implementation (guardrail-6 pattern).
+3. **[G4-3, from RT — plan-05 entry]** Tool trust: REA installed at an
+   exact pinned version (lockfile or `--ignore-scripts` if tolerated);
+   Ghidra only from the official GitHub release with its SHA-256
+   verified and recorded; REA executes with GitHub credential material
+   absent from its environment; REA provenance (repo, version, commit)
+   recorded alongside the analysis-run record. Residual risk (same OS
+   user) accepted and documented.
+4. **[G4-4, from RT — plan-05 entry]** Circumvention bans: NO
+   unpacking/deobfuscation attempt on the packed 3.17 `TeraCopy.exe`
+   beyond recording "packed, low yield"; bootstrapper [R] analysis is
+   limited to installer-stub setup/I/O behavior and explicitly EXCLUDES
+   any description of the content-stream protection mechanism. Both
+   join the findings-gate contamination check (RT-6 extension).
+5. **[G4-5, from ST — applies at findings gate]** Adoption discipline:
+   any ADOPT verdict with a performance expected-effect must name a
+   sandbox-reproducible in-S11 benchmark; otherwise the verdict is
+   DEFER. C4 defers explicitly (hinges on Track A / owner-rig export).
+6. **[G4-6, from ST — applied]** Session-scope boundary: the session
+   directive is operationalized as the pipeline S10 plan-05 → findings
+   gate → S11-if-adopted → release-readiness gate → release ONLY; the
+   post-1.2.1 candidates (HTTPS LAN, APK wiring, Flatpak, i18n) stay
+   unscheduled this session.
+7. **[G4-7, from ST — plan-05 entry]** Concurrency: max ONE concurrent
+   native engine process; Ghidra heap cap ≤ 2 GB; the setup probe
+   records the engine's measured footprint AND REA's own runtime
+   prerequisites (if REA needs an owner-provided LLM API key, the REA
+   track is owner-input-dependent → degradation path triggers).
+   Heavy native analysis is sequenced before any S11 cargo builds.
+8. **[G4-8, from ST — plan-05 entry]** Yield ranking: `TeraCopy.dll`
+   first (only plausible novel [R] yield: buffer-size constants, journal
+   on-disk layout, retry/backoff structure, throttle parameters);
+   `TeraCopyService.exe` low; hash DLLs / `Context.dll` / bootstrapper
+   near-zero (public hash algorithms, shell glue, installer stub) —
+   attempted only if the engine work completes early. [R] facts enter
+   `docs/research/teracopy-findings.md` ONLY where they speak to C1–C8
+   or the §4 open questions — no wholesale decompile-log transcription.
+9. **[G4-9, from AU — applied]** CLEANROOM second amendment content
+   spec: it must amend the Track B bullet itself (not merely append),
+   name REA/Ghidra decompilation of the 3.17 binaries executed in the
+   project's private development sandbox post-1.2.1, replace the
+   deeper-private-analysis sentence so [A]/[B]/[R] is the disclosed
+   boundary, avoid "owner-directed hardware" phrasing for the sandbox,
+   and land as plan-05's FIRST commit (commit-order verified at the
+   findings gate).
+10. **[G4-10, from AU — applied]** Environmental notes recorded: the
+    rustup background install failed (0-byte log) and was re-issued
+    detached; Rust is needed only for S11, not plan-05 — status to be
+    re-verified before any Rust-consuming stage. Findings-doc rows cite
+    one extraction tree consistently (`ext-3.17/payload-msi/`) per the
+    AU two-tree observation.
+
 ## Post-1.2.1 roadmap (candidates, not yet scheduled)
 
 - HTTPS LAN receiver (self-signed certs, strict LocalSend v2 compat) —
@@ -158,3 +315,11 @@ commit. **Time-box**: S10 completes within ≤ 2 execution plans.
   tools in `scripts/research/`; vendor hashes denylisted in backup.sh.
   Awaiting: owner-rig Track-A data (kit in the study doc §4) → S10 plan 2
   (findings gate) schedules or buries S11.
+- 2026-11-27 — snapshot automation deleted the project `.git` a **3rd**
+  time (after backup #11); recovered identically, tree verified clean ==
+  origin/main `c2b84cc` (recovery backup `419e0d5`). Owner directive
+  received: use REA (morluto/rea) for the S10 decompilation work →
+  drafted as charter **Amendment A1** (ADR-0004, plan-04) and submitted to
+  **Gate 4** for adversarial consensus before any REA execution.
+  Session directive: implement everything not requiring owner input this
+  session, backup after each stage, parallelize agents.
