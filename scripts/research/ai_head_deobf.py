@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""De-obfuscate Advanced Installer's embedded 7z payload (head-only model).
+"""De-obfuscate Advanced Installer's embedded 7z HEADERS only (verified
+model, container-level). See docs/research/teracopy-reference-study.md §2.
 
-Verified on TeraCopy 3.17 / 4.0.5 bootstrappers: the AI stream contains one
-or more 7z archives back-to-back. ONLY each archive's 32-byte StartHeader is
-XOR-0xFF obfuscated (magic, version, CRCs, offsets); the packed bodies and
-next headers are plain. This tool:
+Verified on the TeraCopy 3.17 / 4.0.5 bootstrappers: the AI stream contains
+one or more 7z archives back-to-back. ONLY each archive's 32-byte
+StartHeader is XOR-0xFF obfuscated (magic, version, CRCs, offsets); the
+next headers are plain, so the ARCHIVE INVENTORY (file names/sizes) is
+readable after a 32-byte de-XOR. The PACKED FILE-CONTENT STREAMS sit
+behind an additional protection that is NOT a single-byte XOR and was NOT
+circumvented (the ai_content_deobf.py probe records that failed model).
+This tool:
   1. de-XORs each StartHeader (first 32 bytes only),
-  2. verifies NextHeaderCRC/StartHeaderCRC against the PLAIN body,
+  2. verifies NextHeaderCRC/StartHeaderCRC against the plain metadata,
   3. splits concatenated archives at each header's computed end offset,
   4. writes arch1.7z, arch2.7z, ... and reports any trailing bytes.
 

@@ -8,7 +8,8 @@
 
 - **Project**: KetraCopy — fast, verifiable, resumable file transfer
   (TeraCopy-style clean-room engine), MIT license.
-- **Version**: 1.2.1 (full history in `CHANGELOG.md`).
+- **Version**: 1.2.1 (full history in `CHANGELOG.md`). S10 (TeraCopy
+  reference study) done 2026-11-27; S11 buried — see ROADMAP.
 - **Local workspace**: `/home/z/my-project/download/ketracopy`
   (git repo, branch `main`).
 - **GitHub**: `https://github.com/maniesh-NR/KetraCopy` (public; canonical
@@ -26,6 +27,11 @@
   1. `curl -sSfL https://sh.rustup.rs -o /tmp/rustup-init.sh && sh /tmp/rustup-init.sh -y --profile minimal --no-modify-path`
   2. `export PATH="$HOME/.cargo/bin:$PATH"` (needed in EVERY bash call)
   3. Cross-builds need **zig + cargo-zigbuild** (see below).
+  **Background processes (nohup/setsid) are KILLED between tool calls** —
+  long installs (rustup ~200 MB) MUST run in the FOREGROUND within one
+  call (two silent background failures on 2026-11-27, Gate-5 durable
+  note). Rust was ABSENT again as of 2026-11-27 — reinstall before any
+  Rust-consuming stage.
 - Rust: stable (1.100.0 as of 2026-11-13). MSRV: 1.75. egui pinned: 0.28.1.
 - **Secrets**: GitHub PAT lives OUTSIDE the repo at
   `/home/z/my-project/.secrets/github_token`; git credential store at

@@ -23,50 +23,49 @@ facts are available (blow-out rule, ST-1).
        and content-stream protection not circumvented) + this plan file.
        No REA execution precedes this commit (verified by commit order at
        the findings gate).
-3. [ ] **G4-3 — REA setup probe**: pinned `rea-agents@6.10.1` installed
-       under the outside-repo workdir `/home/z/my-project/research/rea-work/`
-       (`npm init -y` + `npm install --save-exact rea-agents@6.10.1`,
-       `--ignore-scripts` first, relaxed only if REA cannot function —
-       recorded either way); REA invoked with GitHub credential material
-       absent from its environment; REA provenance (repo morluto/rea,
-       version, commit) recorded in the study doc §3; record REA's own
-       runtime prerequisites (an LLM-API-key requirement = owner-input
-       dependency → G4-7 degradation path triggers).
-4. [ ] **G4-3 — engine acquisition probe**: Ghidra from the official
-       GitHub release only, SHA-256 verified + recorded, installed rootless
-       under `research/rea-work/`. If the download is infeasible (network),
-       record honestly and degrade (objdump-level facts only, Gate-3
-       pattern) — degradation recorded = Minor note; unrecorded = Major.
-5. [ ] **G4-7/G4-8 — analysis**: `TeraCopy.dll` (engine) FIRST — I/O call
-       structure, buffer sizes, queue depth, verification timing structure,
-       resume/journal on-disk layout, throttle parameters, memory profile;
-       `TeraCopyService.exe` low priority; hash DLLs / `Context.dll` /
-       4.0.5 bootstrapper near-zero — only if the engine work completes
-       early. Max ONE native engine process at a time; Ghidra heap cap
-       ≤ 2 GB; heavy native analysis sequenced before any S11 cargo
-       builds. `TeraCopy.exe` (packed): recorded as "packed, low yield"
-       only — no unpacking/deobfuscation (G4-4).
-6. [ ] **G4-2 — distillation**: [R]-tagged functional facts enter
-       `docs/research/teracopy-findings.md` ONLY where they speak to C1–C8
-       or the §4 open questions, within the [R] schema (allowed: numeric
-       constants with units, OS API names, algorithm-class names,
-       timing/size measurements; barred: control-flow sequences,
-       field-by-field layouts, identifier names, magic constants beyond
-       stated sizes). Study doc §3 (tooling + provenance) and §5 (status)
-       updated. Raw REA/Ghidra output stays in `research/rea-work/`.
-7. [ ] **Findings gate (Gate 5)**: three parallel adversarial agents
-       (Red Team / Auditor / Strategist, stateless, independent).
-       Checklist: per-candidate verdicts C1–C8 (G4-5: any ADOPT with a
-       performance expected-effect must name a sandbox-reproducible
-       in-S11 benchmark, else DEFER; C4 defers explicitly — Track-A
-       dependent); [R] schema audit (Auditor spot-checks ≥2 [R] entries
-       against raw output in `research/rea-work/`); tree contamination
-       check (no vendor binaries/assets/raw traces/decompiler output in
-       any S10 commit; G4-4 bans included); commit-order check (CLEANROOM
-       first commit); time-box audit (plan-03 + plan-05 = 2 of 2).
-8. [ ] Apply verdicts: ROADMAP S10 → done (or blocked-on-owner), S11 row
-       added only for ADOPTed candidates (expected effect + benchmark +
-       effort); MEMORY.md updated.
+3. [x] **G4-3 — REA setup probe**: `rea-agents@6.10.1` installed pinned
+       (`--save-exact`, `--ignore-scripts`) under
+       `/home/z/my-project/research/rea-work/` — CLI works without an LLM
+       API key (agent-independent commands; no owner-input dependency);
+       provenance recorded in the study doc §3; invoked via scrubbed env.
+4. [x] **G4-3 — engine acquisition probe**: Ghidra 12.2 official GitHub
+       release downloaded (569,712,708 bytes; SHA-256 recorded — upstream
+       publishes no separate checksum asset) + Temurin JDK 25.0.5.1
+       (Adoptium, checksum-verified; Ghidra 12.2 requires JDK 25+).
+       Both installed rootless under `research/rea-work/`.
+5. [x] **G4-7/G4-8 — analysis**: `TeraCopy.dll` engine-region pass
+       (0x4a0000-0x56d000: 4,863 functions) then whole-DLL pass
+       (7,917 of 8,138 functions, 0 failures, 221 external thunks); one
+       engine process at a time, heap 2 GB, REA_GHIDRA_CHECKPOINT_DIR
+       enabled; vtable/xref/trace-guided discovery + pseudocode grep for
+       hash constants, flush/async APIs, buffer sizes, Sleep callers;
+       delay-import table decoded. Central finding [R-3]: the transfer
+       driver loop is NOT in the engine DLL (packed GUI). Near-zero
+       targets skipped per G4-8 with recorded reasoning; packed GUI not
+       unpacked (G4-4).
+6. [x] **G4-2 — distillation**: [R]-schema facts [R-1]..[R-5] written to
+       `docs/research/teracopy-findings.md` §3a (provenance run record
+       included); candidate map rows C1/C3/C4 updated, new row C9 added;
+       study doc §3 (tooling + provenance) and §5 (status) updated; raw
+       output stays in `research/rea-work/` (decomp-tc317-full/,
+       checkpoints/, evidence/).
+7. [x] **Findings gate (Gate 5)**: three parallel adversarial agents ran
+       stateless and independently. Outcome: **PASSED — zero BLOCK**
+       (RT: PROCEED-WITH-CONDITIONS high; AU: PROCEED-WITH-CONDITIONS
+       high; ST: PROCEED high). Verdicts C1–C9 issued (C2/C3/C7/C9
+       ADOPT record-only; C1 DEFER with profile-first precondition; C4
+       DEFER explicit; C5/C6/C8 DEFER to candidates list); **S11 buried**;
+       S10 exits done; session pipeline short-circuits (no S11, no
+       release — zero product-code delta since v1.2.1). Record:
+       `../reviews/2026-11-27-gate-5-s10-findings.md` (conditions
+       G5-R1..G5-S2 recorded there).
+8. [x] Apply verdicts: ROADMAP S10 → done (exit wording per Strategist);
+       candidates list extended with C1/C4/C5/C6 preconditions +
+       reactivation triggers; C2/C3/C7/C9 closed as record-only
+       validations; MEMORY.md updated (S10 done; toolchain-absent note);
+       Gate-5 conditions applied to the findings/study docs (probe-tool
+       docstrings rewritten; §2 reconciled to ext-3.17/payload-msi;
+       [R-5] reworded; full target hash + tree recorded).
 9. [ ] Final step (mandatory): `bash harness/scripts/backup.sh "<desc>"`.
 
 ## Scope guard (binding for this plan)

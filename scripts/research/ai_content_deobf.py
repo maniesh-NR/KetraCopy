@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Advanced Installer content-stream de-obfuscation (full model).
+"""Advanced Installer content-stream model PROBE (outcome: FAILED, kept
+for the record — see docs/research/teracopy-reference-study.md §2).
 
-Layout verified on TeraCopy 3.17 + 4.0.5 bootstrappers — each embedded 7z:
+Probed on the TeraCopy 3.17 + 4.0.5 bootstrappers. This tool implements
+the HYPOTHESIS that each embedded 7z is:
   [32B start header XOR-FF] [content streams XOR-FF] [encoded-header
   stream PLAIN] [next header PLAIN]
-The content boundary is 32 + packPos, where packPos is decoded from the
-kEncodedHeader's kPackInfo using 7-Zip's number format. This tool XORs
-[0, 32+packPos) and writes a stock-readable 7z archive.
+and XORs [0, 32+packPos) to produce a stock-readable 7z archive.
+
+MEASURED OUTCOME (both polarities, both bootstrappers): the decoded
+streams FAIL 7-Zip/LZMA2 decoding — the file-content streams are
+protected by an additional transform that is NOT a single-byte XOR.
+The protection was NOT circumvented; 3.17's payload binaries were
+obtained through the vendor's own public MSI channel instead. This
+script is preserved only as the reproducible record of the probe; do
+not treat its model as verified.
 
 Usage: python3 ai_content_deobf.py <raw-stream-or-ai-arch.7z> <out.7z>
 """

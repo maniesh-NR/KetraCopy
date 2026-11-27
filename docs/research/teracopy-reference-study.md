@@ -96,6 +96,22 @@ point.
 | `lzma2_probe.py` | Direct LZMA2 decode probe of content streams (polarity test) |
 | `pe_inv.py` | PE functional inventory: machine/bits/subsystem/sections, import DLLs + I/O- and hash-relevant API names, numeric version |
 
+**Decompilation tooling (Amendment A1, 2026-11-27, Gate 4)**: REA
+6.10.1 (npm `rea-agents`; pinned `--save-exact` install with
+`--ignore-scripts`; run in a credentials-scrubbed environment;
+repository https://github.com/morluto/rea, tarball shasum
+d3420a6cc71a2b6de96fd09f203825e379e60f9d) driving **Ghidra 12.2**
+(official GitHub release `ghidra_12.2_PUBLIC_20261016.zip`, 569,712,708
+bytes, SHA-256
+`2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67`;
+upstream publishes no separate checksum asset, so source URL + size +
+recorded hash are the verification record) on Temurin JDK 25.0.5.1
+(Adoptium, checksum-verified). One native engine process at a time, heap
+capped at 2 GB (G4-7). All REA/Ghidra work lived under
+`/home/z/my-project/research/rea-work/` (outside the repo; mechanical
+guard layers 1+2 cover REA/Ghidra artifacts). Findings distilled under
+the [R] provenance schema (G4-2) live in `teracopy-findings.md` §3a.
+
 Raw analysis outputs (listings, PE inventories, trailer manifests) stay
 outside the repository; only distilled functional facts are committed.
 
@@ -175,6 +191,14 @@ for 3.17.
   `teracopy-findings.md` §2); PE inventory complete for 3.17 via the
   vendor MSI channel; **4.0.5 PE facts pending the §4.1 owner-rig
   export** (content streams not circumvented, §2).
+- **Track B+ (REA decompilation, Amendment A1)** (2026-11-27): REA 6.10.1
+  + Ghidra 12.2 ran successfully in the sandbox (engine-region pass then a
+  whole-DLL pass on the 3.17 engine `TeraCopy.dll`: 7,917 of 8,138
+  functions decompiled, 0 failures). Central finding **[R-3]**: the
+  transfer driver loop is NOT in the engine DLL (it is in the packed GUI
+  process) — see `teracopy-findings.md` §3a for [R-1]..[R-5]. Near-zero
+  targets skipped per G4-8 with reasoning recorded; the packed GUI was
+  not unpacked (G4-4).
 - **Track A**: kit delivered (§4); awaiting owner-run data.
 - Next: S10 plan 2 — findings gate (per-candidate verdicts: adopt → S11
   row / defer / reject; tree contamination check; ≤ 2-plan time-box).

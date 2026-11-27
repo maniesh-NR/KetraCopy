@@ -16,7 +16,7 @@
 | S7 | Address Gate-1 findings; rebuild release artifacts + hash baseline | done 2026-11-13 — all findings fixed with evidence; **new latent bug found + fixed** (`--conflict overwrite`/GUI overwrite-all EEXIST); version **1.2.1**; Windows+macOS binaries moved to native CI builds (single-producer rule) | done |
 | S8 | **Gate 2** — release-readiness consensus | **PASSED 2026-11-13** (combined panel; all conditions applied pre-tag — see the round-2 record) | done |
 | S9 | **Release v1.2.1** — tag, GitHub release page with packages for all targets (sandbox Linux/src assets + `release.yml` native Windows/macOS builds), release notes + known limitations + all-asset SHA-256 table, topics | **done 2026-11-13** — release LIVE: 9 assets verified (5 sandbox + 4 CI, all hashed), both CI runs green on the release commit; https://github.com/maniesh-NR/KetraCopy/releases/tag/v1.2.1 | — |
-| S10 | **TeraCopy reference study** — owner-directed (2026-11-13) study of the reference product's installers (3.17 + 4.0.5) for local-transfer / verification techniques that can inform a future optimization pass (performance, transfer stability, resource use) | **in progress — plan 1 of ≤2 done 2026-11-13** (Gate 3 PASSED → CLEANROOM disclosure was S10's first commit; Track B: packaging mapped for both versions, full PE inventory for 3.17 via the vendor MSI channel, 4.0.5 PE facts pending owner-rig export per the charter's degradation path; research docs + reproducible tooling committed to `docs/research/` + `scripts/research/`; vendor hashes denylisted in the backup guard; Track-A owner kit delivered in the study doc §4) — **amended 2026-11-27** (owner directive: REA tooling; Gate 4 record `../reviews/2026-11-27-gate-4-rea-amendment.md`; plan-04 = amendment plan; plan-05 = REA study + findings gate = execution plan 2 of 2) | plan 2 = findings gate: per-candidate verdicts C1–C8 + tree contamination check; that gate schedules or buries S11 |
+| S10 | **TeraCopy reference study** — owner-directed (2026-11-13) study of the reference product's installers (3.17 + 4.0.5) for local-transfer / verification techniques that can inform a future optimization pass (performance, transfer stability, resource use); amended 2026-11-27 (owner directive: REA tooling) | **done 2026-11-27** — Gate 5 findings (`../reviews/2026-11-27-gate-5-s10-findings.md`): verdicts C1–C9 (C2/C3/C7/C9 record-only validations; C1/C4/C5/C6/C8 deferred to the candidates list with preconditions); **S11 NOT scheduled** (parked — no implementation-grade adopt; reactivation triggers recorded in the candidates list); REA 6.10.1 + Ghidra 12.2 whole-DLL study of the 3.17 engine DLL ([R-1]..[R-5]; central: the transfer driver loop is NOT in the engine DLL — it is in the packed GUI process; hashing, throttle and copy buffering unobservable statically); Track-A owner kit standing — owner-rig data still welcome and would re-open C4/C1; 4.0.5 PE facts still pending the owner-rig export (study §4.1 degradation path, not circumvented) | done — Gate 5 PASSED zero BLOCK (plan-03 + plan-05 = 2 of ≤2 execution plans; time-box met) |
 
 ## Scheduled: S10 — TeraCopy reference study (charter)
 
@@ -183,8 +183,8 @@ many agents as possible."
   only, per the Gate-3 pattern). Degradation is a Minor note (WORKFLOW
   §2), not a gate blocker — but an unrecorded one is a Major finding.
 - **CLEANROOM.md second amendment**: discloses REA-assisted decompilation
-  on owner-directed hardware post-1.2.1 (extends the §"Post-1.2.1
-  reference study" disclosure). It must be the **first commit of S10
+  in the project's private development sandbox post-1.2.1 (extends the
+  §"Post-1.2.1 reference study" disclosure). It must be the **first commit of S10
   plan 2**, before any REA execution — same commit-order discipline as
   Gate 3 RT-1. Verified by commit order at the findings gate.
 - **Time-box preserved**: S10 still completes within 2 execution plans —
@@ -270,7 +270,12 @@ before its first REA/npm/Ghidra action:
     detached; Rust is needed only for S11, not plan-05 — status to be
     re-verified before any Rust-consuming stage. Findings-doc rows cite
     one extraction tree consistently (`ext-3.17/payload-msi/`) per the
-    AU two-tree observation.
+    AU two-tree observation. **Status update (Gate 5, 2026-11-27)**: the
+    detached re-issue also died (the sandbox kills background processes
+    between calls); the Rust toolchain is currently ABSENT — reinstall
+    in the foreground (MEMORY.md bootstrap) before any Rust-consuming
+    stage. §2 rows reconciled to the `ext-3.17/payload-msi/` tree at
+    Gate 5 (Auditor condition).
 
 ## Post-1.2.1 roadmap (candidates, not yet scheduled)
 
@@ -281,7 +286,38 @@ before its first REA/npm/Ghidra action:
   builds it on every push; wire the APK into release assets.
 - Flatpak publish (`packaging/flatpak/`).
 - Live interop testing against the real LocalSend application.
-- GUI/CLI i18n.
+- GUI/CLI i18n (corroborated by the S10 study: the vendor ships 135
+  Gettext locale rows in both 3.17 and 4.0.5 — C8).
+
+### From the S10 findings gate (2026-11-27; `docs/research/teracopy-findings.md` §4)
+
+- **C1 — SIMD hash fast paths** (DEFER, profile-first precondition): with
+  a working Rust toolchain, extend `ketra bench` with a SHA-256 read pass;
+  adopt only if the hash path measurably caps the pipeline (hash-path
+  MiB/s < write-path MiB/s, or hash CPU share > ~25–30% of copy
+  wall-time). If adopted: benchmark = `ketra bench --size 1G` A/B
+  (portable vs SIMD read-through-hash MiB/s) + digest-equivalence unit
+  vectors; expected effect 2–5× hash-path throughput on SHA-NI/AVX2
+  CPUs; effort medium (unsafe intrinsics, runtime dispatch, portable
+  fallback, per-target cfg, MSRV 1.75 check).
+- **C4 — Windows overlapped pipeline deepening** (DEFER, Track-A
+  dependent): re-adjudicate only when owner-rig Track-A data or the 4.0.5
+  owner-rig export (study §4.1) shows 4.0.5 queue depth at equal
+  throughput; benchmark = Windows-rig A/B overlapped vs chunked engine;
+  effort high.
+- **C5 — Win11 packaged context menus** (DEFER): 4.0.5 ships a
+  packaged-companion `.appx` (205 KB Context.dll) — note for a future
+  integration stage.
+- **C6 — aarch64-pc-windows-msvc CI target** (DEFER): 4.0.5 ships
+  ARM64/ARM64X trees; also a cost input for any future C1 SIMD work.
+
+S11 reactivation triggers (recorded at Gate 5): (a) owner delivers
+Track-A owner-rig data → re-adjudicate C4 + hash-share + the §4 open
+questions at a fresh review; (b) Rust toolchain restored AND the C1
+profile-first gate met → C1 becomes a small, well-benchmarked adopt for
+a future stage; (c) 4.0.5 owner-rig export → 4.0.5 PE facts may reopen
+C4. C2/C3/C7/C9 are record-only validations (closed in the findings
+doc; no stage).
 
 ## Stage/gate history
 
@@ -323,3 +359,22 @@ before its first REA/npm/Ghidra action:
   **Gate 4** for adversarial consensus before any REA execution.
   Session directive: implement everything not requiring owner input this
   session, backup after each stage, parallelize agents.
+- 2026-11-27 — **Gate 4 PASSED** (zero BLOCK; conditions G4-1..G4-10 —
+  mechanical guard extension tested both ways, session-scope pinned to the
+  S10→S11-if-adopted→release pipeline, REA tool trust, circumvention
+  bans, [R] schema, concurrency bound, yield ranking). **S10 plan 2
+  (plan-05) executed**: CLEANROOM second amendment = first commit
+  (`ea2e4f3`); REA 6.10.1 + Ghidra 12.2 (official release, hash
+  recorded) + Temurin JDK 25 acquired rootless; whole-DLL decompilation
+  of the 3.17 engine DLL (7,917 functions, 0 failures); findings
+  [R-1]..[R-5] distilled; **Gate 5 (findings) PASSED zero BLOCK** —
+  verdicts C1–C9: C2/C3/C7/C9 record-only validations, C1/C4/C5/C6/C8
+  deferred with preconditions, **S11 buried** (no implementation-grade
+  adopt; reactivation triggers recorded); S10 DONE (2 of ≤2 execution
+  plans). Session pipeline short-circuits per G4-6: no S11, no release
+  (zero product-code delta since v1.2.1 — v1.2.1 remains current).
+  Environment: the Rust toolchain install failed twice (background
+  processes are killed between calls) — reinstall in the foreground
+  before any Rust-consuming stage. Remaining owner-input-dependent:
+  Track-A owner-rig data + the 4.0.5 owner-rig export; PAT rotation
+  still advised.

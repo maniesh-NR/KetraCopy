@@ -22,13 +22,16 @@
 ## 2. Payload inventories (names / sizes / dates) [B]
 
 **3.17** (FILES.7z: 122 files, 50 folders, 19,111,918 bytes unpacked,
-dated 2023-12-03) — root = 64-bit binaries plus a `32-bit/` mirror:
+dated 2023-12-03; on-disk sizes below from the `ext-3.17/payload-msi/`
+extraction tree — the two same-era trees differ by ~8 bytes per file,
+MSI-embedding variance; the decompiled engine DLL of §3a is pinned by
+full SHA-256) — root = 64-bit binaries plus a `32-bit/` mirror:
 
 | File | Bytes (x64) | Notes [B] |
 |---|---|---|
 | TeraCopy.exe | 4,825,824 | GUI main; packed (see §3) |
-| TeraCopy.dll | 1,869,544 | engine/COM server (see §3) |
-| Context.dll | 1,755,872 | shell context-menu COM server |
+| TeraCopy.dll | 1,869,536 | engine/COM server (see §3) |
+| Context.dll | 1,755,880 | shell context-menu COM server |
 | TeraCopyService.exe | 317,672 | elevation service (VSS + overlapped I/O imports) |
 | updater.exe | 1,213,664 | auto-updater |
 | Blake3.dll | 162,816 | streaming BLAKE3 (Blake3Init/Update/Reset/Finalize/Free) |
@@ -91,6 +94,69 @@ degradation path (owner-rig export, study §4.1) or already covered by
 Track A behavior runs. The [B] size deltas (§2) already evidence a
 significant engine/UI re-architecture in 4.x.
 
+## 3a. REA decompilation facts — 3.17 engine DLL [R]
+
+Analysis runs (provenance): REA 6.10.1 (npm `rea-agents`, tarball
+sha1 d3420a6c…, `--ignore-scripts` install, credentials-scrubbed
+environment) driving **Ghidra 12.2** (official GitHub release
+`ghidra_12.2_PUBLIC_20261016.zip`, size 569,712,708 bytes, SHA-256
+`2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67`;
+upstream publishes no separate checksum asset — source URL + size +
+recorded hash), on **TeraCopy.dll 3.17 x64** (SHA-256 `ecf59324…`,
+from the vendor MSI channel; engine-region pseudocode dump first,
+then a whole-DLL pass: 7,917 of 8,138 functions decompiled, 0
+failures, 221 external thunks), executed 2026-11-27 in the project's
+private development sandbox under Gate-4 conditions G4-1..G4-10.
+Analyzed target: `ext-3.17/payload-msi/TeraCopy.dll` (full SHA-256
+`ecf59324cad39489c610b3c9923032e6a9a2e097e6f7109dde6683809d9072b8`).
+Raw output stays outside the repo (`research/rea-work/`); all facts
+below are within the G4-2 [R] schema (numeric constants with units,
+OS API names, algorithm-class names, absence facts, architecture
+attribution).
+
+- **[R-1] Synchronous I/O wrapper layer.** The engine DLL's file
+  read and write paths are thin wrapper functions in which the Win32
+  `ReadFile`/`WriteFile` calls pass a NULL overlapped pointer —
+  synchronous mode, one outstanding request per call. The wrappers are
+  class-vtable-dispatched (interface-style indirection), and return
+  byte counts with a −1 sentinel on failure. No `CopyFile*`-family
+  shortcut is called anywhere in the DLL.
+- **[R-2] Absence facts (whole-DLL decompiled inventory).** The engine
+  DLL contains: **no hash-algorithm code at all** (no MD5, SHA-1,
+  SHA-256, CRC32, BLAKE or xxHash constants anywhere in 7,917
+  decompiled functions); **no `FlushFileBuffers` call** (no explicit
+  per-file flush); **no I/O-completion-port APIs**; no
+  `ReadFileEx`/`WriteFileEx`; no `DeviceIoControl` (no sparse/zero-data
+  or trim control path); no `CopyFile*`.
+- **[R-3] Architecture attribution (the study's central [R] finding).**
+  The 3.17 engine DLL (COM server + stream classes) contains the I/O
+  wrapper layer only — **the transfer driver loop (copy buffering,
+  hash verification, throttle pacing) is not present in the DLL**. It
+  executes in the packed GUI process, which this study does not unpack
+  (Gate-4 G4-4 ban). Consequently the 3.17 copy-buffer size, queue
+  depth, verification timing and throttle mechanism are not observable
+  in the analyzable static surface.
+- **[R-4] Delay-import table.** The engine DLL's delay imports are
+  OS/RTL only (kernel32, user32, advapi32, shell32, DWMAPI, WinRT,
+  shcore) — the shipped hash DLLs (`Blake3.dll`, `xxHashAVX2.dll`,
+  `xxHashSSE2.dll`) are neither imported nor delay-imported by the
+  engine DLL, consistent with R-3 (hash execution in the GUI process,
+  where the SIMD DLLs' clean streaming APIs are consumed).
+- **[R-5] Throttle absence in the DLL.** Every *direct* `Sleep` call
+  site in the DLL lies in the low-address Delphi RTL region or its thin
+  wrapper range; the only engine-region use of that wrapper is a
+  lock-backoff helper (sleep/yield pacing for a contended critical
+  section) — not transfer pacing. No transfer-throttle mechanism is
+  implemented in the DLL (consistent with R-3).
+
+Per G4-8 yield ranking, the near-zero targets were skipped after the
+engine conclusion: `Context.dll` (shell glue), the hash DLLs (public
+algorithms; consumption site is the packed GUI), the 4.0.5
+bootstrapper (installer stub — zero bearing on transfer/verification),
+and `TeraCopyService.exe` (its role is already characterized by [B]
+import facts: VSS + overlapped I/O; C2 leans against adopting its
+approach). The packed 3.17 GUI exe was not unpacked (G4-4).
+
 ## 4. Optimization-candidate mapping
 
 Per-candidate verdicts are issued by the **S10 findings gate (plan 2)**
@@ -100,14 +166,15 @@ provides none).
 
 | # | Observation (provenance) | KetraCopy v1.2.1 today | Candidate change | Measured delta (Track A) | Expected effect | Risk / effort | Gate verdict |
 |---|---|---|---|---|---|---|---|
-| C1 | Vendor ships CPU-dispatched SIMD hash libraries (XXH3-128 AVX2 + SSE2, BLAKE3) [B] | Portable std-only SHA-256/XXH64/CRC32C; no CPU-feature specialization | Optional SIMD fast paths for the inline-verify hash (core::arch intrinsics, no new deps, runtime CPU dispatch; keep portable fallback) | TBD — scenario 1/9 hash-throughput share | Lower verify CPU overhead on fast NVMe where disk speed ≥ hash speed; small-file storms benefit most | Unsafe-code review burden; MSRV discipline; medium effort | pending |
-| C2 | 3.17 used a VSS+overlapped elevation service for locked files; **4.0.5 removed it** [B] | `--wait-lock` sharing-violation retries | None (keep retry approach); record vendor's own 4.x removal as evidence against the complexity | TBD — scenario 8 | — | — | pending |
-| C3 | 3.17 engine = manual synchronous ReadFile/WriteFile loops; no CopyFileEx shortcut [B] | 3-phase pipeline, manual chunked I/O — same class | Confirmation only (no change) | TBD — scenario 1 | validates current design | — | pending |
-| C4 | 4.x async/queue-depth structure unknown; service removal implies engine I/O rework [B→A] | Windows path uses the same chunked engine as Linux | IF Track A shows 4.0.5 with deeper queue depth at equal throughput: deepen the Windows overlapped pipeline in `platform/windows.rs` | TBD — scenarios 1/2/6 | Possible large-file throughput ↑ on NVMe; risks Win7 regression | High effort; needs A/B evidence first | pending |
-| C5 | 4.0.5 slimmed Context.dll to 205 KB (x64) + ships a packaged-companion `.appx` [B] | Registry-based menus + Inno Setup scripts (`integrations/`, `packaging/`) | Note for a future integration stage (Win11 packaged menus); not a perf item | n/a | — | — | pending |
-| C6 | 4.0.5 adds ARM64/ARM64X trees [B] | Win x86/x64 only (Win7+) | Portability roadmap note: aarch64-pc-windows-msvc CI target | n/a | — | — | pending |
-| C7 | Vendor packs its GUI exe (anti-tamper) [B] | Unpacked release binaries + all-asset SHA-256 table | None (our hash-published, CI-built distribution is the release policy) | n/a | — | — | pending |
-| C8 | Gettext `.po` localization, 135 locale rows in both versions [B] | English-only UI/CLI | Confirms the existing i18n roadmap candidate; no new action | n/a | — | — | pending |
+| C1 | Vendor ships CPU-dispatched SIMD hash libraries (XXH3-128 AVX2 + SSE2, BLAKE3) [B]; [R-2]+[R-4]: the engine DLL itself contains NO hash code and no hash-DLL imports — hash execution lives in the GUI process | Portable std-only SHA-256/XXH64/CRC32C; no CPU-feature specialization | Optional SIMD fast paths for the inline-verify hash (core::arch intrinsics, no new deps, runtime CPU dispatch; keep portable fallback) | TBD — scenario 1/9 hash-throughput share | Lower verify CPU overhead on fast NVMe where disk speed ≥ hash speed; small-file storms benefit most | Unsafe-code review burden; MSRV discipline; medium effort | **DEFER** (Gate 5): profile-first — extend `ketra bench` with a SHA-256 read pass; adopt only if the hash path measurably caps the pipeline (hash-path MiB/s < write-path MiB/s, or hash CPU share > ~25-30% of copy wall-time) |
+| C2 | 3.17 used a VSS+overlapped elevation service for locked files; **4.0.5 removed it** [B] | `--wait-lock` sharing-violation retries | None (keep retry approach); record vendor's own 4.x removal as evidence against the complexity | TBD — scenario 8 | — | — | **ADOPT record-only** (Gate 5): validates our simpler retry approach; no code change |
+| C3 | 3.17 engine = manual synchronous ReadFile/WriteFile loops; no CopyFileEx shortcut [B]; [R-1] strengthens: the decompiled DLL I/O wrappers are explicitly synchronous-mode (NULL overlapped pointer), vtable-dispatched | 3-phase pipeline, manual chunked I/O — same class | Confirmation only (no change) | TBD — scenario 1 | validates current design | — | **ADOPT record-only** (Gate 5): design-class confirmation; no code change |
+| C4 | 4.x async/queue-depth structure unknown; service removal implies engine I/O rework [B→A]; [R-3]: in 3.17 the driver loop is NOT in the engine DLL (it is in the packed GUI) — driver-side queue depth unobservable statically, DLL layer is synchronous | Windows path uses the same chunked engine as Linux | IF Track A shows 4.0.5 with deeper queue depth at equal throughput: deepen the Windows overlapped pipeline in `platform/windows.rs` | TBD — scenarios 1/2/6 | Possible large-file throughput ↑ on NVMe; risks Win7 regression | High effort; needs A/B evidence first | **DEFER** (Gate 5, explicit per G4-5): Track-A/owner-rig dependent; re-adjudicate when owner data arrives |
+| C5 | 4.0.5 slimmed Context.dll to 205 KB (x64) + ships a packaged-companion `.appx` [B] | Registry-based menus + Inno Setup scripts (`integrations/`, `packaging/`) | Note for a future integration stage (Win11 packaged menus); not a perf item | n/a | — | — | **DEFER** (Gate 5): to the post-1.2.1 candidates list |
+| C6 | 4.0.5 adds ARM64/ARM64X trees [B] | Win x86/x64 only (Win7+) | Portability roadmap note: aarch64-pc-windows-msvc CI target | n/a | — | — | **DEFER** (Gate 5): to the post-1.2.1 candidates list |
+| C7 | Vendor packs its GUI exe (anti-tamper) [B] | Unpacked release binaries + all-asset SHA-256 table | None (our hash-published, CI-built distribution is the release policy) | n/a | — | — | **ADOPT record-only** (Gate 5): our counter-policy stands |
+| C8 | Gettext `.po` localization, 135 locale rows in both versions [B] | English-only UI/CLI | Confirms the existing i18n roadmap candidate; no new action | n/a | — | — | **DEFER** (Gate 5): corroborates the existing i18n candidate |
+| C9 | 3.17 engine DLL issues NO explicit per-file flush (no `FlushFileBuffers` call anywhere in the decompiled DLL) [R-2] | Journal batching (32 MiB) + tunable sync policy; no per-file fsync on the hot data path | Record-only: validates our no-per-file-fsync default (flush discipline left to the OS write-back and explicit sync points) | n/a (Track A scenario 2 optional) | — | — | **ADOPT record-only** (Gate 5): consistent with our 1.2.1 durability invariant (sync before journal records) |
 
 **Highest-yield open questions for Track A** (in priority order):
 
@@ -123,12 +190,26 @@ provides none).
 
 ## 5. Study boundaries observed
 
-- No decompilation, disassembly, or memory inspection was performed; no
-  vendor code, strings (beyond functional version/manifest numbers),
+- No circumvention occurred at any point: the bootstrapper content-stream
+  protection was mapped at the container level only (§2 of the study doc)
+  and NOT circumvented; the committed probe tooling (`scripts/research/`
+  `ai_content_deobf.py`, `ai_head_deobf.py`) records the model hypotheses
+  and their failed outcome, and their docstrings state the verified result;
+  the packed 3.17 GUI exe was NOT unpacked or de-obfuscated (Gate-4 G4-4);
+  3.17's payload binaries were obtained only through the vendor's own
+  public MSI channel; 4.0.5's payload binaries remain unobtained
+  (owner-rig export path, study §4.1).
+- The REA/Ghidra decompilation runs (§3a) executed in the project's private
+  development sandbox on the vendor MSI-channel binaries; raw pseudocode
+  and all engine output live outside the repo (`research/rea-work/`);
+  only schema-compliant functional facts ([R-1]..[R-5]) entered this
+  document. No decompiled code, pseudocode listings, identifier names,
+  control-flow sequences, or field-by-field layouts are recorded here.
+- Per G4-8 yield ranking, the near-zero targets (Context.dll, hash DLLs,
+  4.0.5 bootstrapper, TeraCopyService.exe decompilation) were skipped
+  with reasoning recorded in §3a; the engine conclusion (R-3) made them
+  immaterial to the transfer/verification questions.
+- No vendor code, strings (beyond functional version/manifest numbers),
   resources, or binaries entered this repository.
-- The bootstrapper content-stream protection (§2 of the study doc) was
-  mapped at the container level only and **not** circumvented; 3.17's
-  binaries were obtained through the vendor's own public MSI channel,
-  4.0.5's via the owner-rig export path.
 - Vendor artifacts live outside the repo; their SHA-256 hashes are
   denylisted in the backup guard.
