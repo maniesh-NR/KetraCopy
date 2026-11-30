@@ -66,7 +66,11 @@ facts are available (blow-out rule, ST-1).
        Gate-5 conditions applied to the findings/study docs (probe-tool
        docstrings rewritten; §2 reconciled to ext-3.17/payload-msi;
        [R-5] reworded; full target hash + tree recorded).
-9. [ ] Final step (mandatory): `bash harness/scripts/backup.sh "<desc>"`.
+9. [x] Final step (mandatory): `bash harness/scripts/backup.sh "<desc>"`
+       — run 2026-11-27T11:49:52Z as backup `a5c7d1f` (+ log-row commit
+       `dcc7b04`, push ok; see `../backups/LOG.md`). Checkbox ticked
+       post-hoc at the 2026-11-30 recovery — the backup ran after the
+       plan file was last written, before this box could be updated.
 
 ## Scope guard (binding for this plan)
 

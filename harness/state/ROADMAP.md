@@ -378,3 +378,17 @@ doc; no stage).
   before any Rust-consuming stage. Remaining owner-input-dependent:
   Track-A owner-rig data + the 4.0.5 owner-rig export; PAT rotation
   still advised.
+- 2026-11-30 — snapshot automation deleted the project `.git` a **4th**
+  time (after backup #14, `a5c7d1f`/`dcc7b04`) — this time WITH TREE
+  DAMAGE: the working tree had also been stripped of the S10 governance
+  files (ADR-0003/0004, plans 02/03/04, gate-3/4 records, 4 of 6
+  research scripts) and of the Gate-3/4 vendor-material guard sections
+  in `.gitignore`/`backup.sh`, and held a pre-S10 `docs/CLEANROOM.md`.
+  Tree carried ZERO unique content (its only "insertions" were the
+  superseded pre-S10 CLEANROOM absolute claims), so recovery = full
+  restore from origin/main `dcc7b04` — nothing lost, no product-code
+  delta, v1.2.1 remains current. Recovery backup #15 documents it;
+  MEMORY.md now mandates tree verification BEFORE `git add -A` in any
+  future recovery (a blind add would have committed the damage). The
+  remaining owner-input items are unchanged (Track-A rig data, 4.0.5
+  owner-rig export, PAT rotation).

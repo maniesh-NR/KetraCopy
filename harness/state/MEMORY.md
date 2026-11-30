@@ -141,10 +141,11 @@ exists per `cargo update -p objc2@0.4.1 --dry-run`; macOS GUI deferred).
   (happened 2026-11-13 between backups #2 and #3, AND AGAIN after backup
   #6 — 2nd occurrence, recovered identically, see backup `b3ef0ed`; AND
   AGAIN on 2026-11-27 after backup #11 — 3rd occurrence, recovered
-  identically, tree verified clean == origin/main `c2b84cc`;
-  re-check the repo root at every session start): git commands in the
-  workspace then silently resolve to the OUTER local-only sandbox repo
-  (UUID-message commits appear in `git log`; `origin` vanishes).
+  identically, tree verified clean == origin/main `c2b84cc`; AND AGAIN on
+  2026-11-30 after backup #14 — 4th occurrence, WITH TREE DAMAGE this
+  time; re-check the repo root at every session start): git commands in
+  the workspace then silently resolve to the OUTER local-only sandbox
+  repo (UUID-message commits appear in `git log`; `origin` vanishes).
   `harness/scripts/backup.sh` now aborts when the repo root is not the
   workspace. Recovery (used 2026-11-13): (1) remove the OUTER repo's origin
   (`git -C /home/z/my-project remote remove origin`) — it must never have
@@ -152,7 +153,23 @@ exists per `cargo update -p objc2@0.4.1 --dry-run`; macOS GUI deferred).
   local config (user.name/email, credential.helper store-file
   `/home/z/my-project/.secrets/git-credentials`, remote
   `https://github.com/maniesh-NR/KetraCopy.git`); (4) `git fetch origin &&
-  git reset --mixed origin/main && git add -A && git commit && git push`.
+  git reset --mixed origin/main` — then **STOP AND VERIFY**.
+- **Recovery step 4 MUST verify the tree before `git add -A` (lesson of
+  the 4th occurrence, 2026-11-30): the working tree can be DAMAGED, not
+  merely stale.** This time it had lost the S10 governance files
+  (ADR-0003/0004, plans 02/03/04, gate-3/4 records, 4 of 6 research
+  scripts) and the Gate-3/4 guard sections of `.gitignore`/`backup.sh`,
+  and held a pre-S10 `docs/CLEANROOM.md` — a blind `git add -A` would
+  have COMMITTED the damage and silently undone the CLEANROOM amendments
+  and the mechanical vendor-material guards. Correct sequence after
+  `git reset --mixed origin/main`: run `git status --short` +
+  `git diff` FIRST — if the tree is BEHIND origin/main (deletions,
+  content the tree lacks that origin/main has), check the tree-unique
+  insertions (`git diff | grep '^+[^+]') for genuinely new work; if it
+  holds nothing of value, `git restore .` to match origin/main exactly,
+  then commit only genuine new work / recovery documentation. Push
+  `origin/main` is ALWAYS the last verified backup state — trust it over
+  the on-disk tree.
 
 ## Session bootstrap checklist
 
